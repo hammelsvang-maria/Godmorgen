@@ -1,0 +1,85 @@
+<!doctype html><html lang="da"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Godmorgen">
+<link rel="apple-touch-icon" href="icon.png"><title>Godmorgen</title>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:calc(env(safe-area-inset-top) + 18px) 18px 40px;font:600 17px Nunito,system-ui,sans-serif;color:#3f5a45;
+background:#dff0dc radial-gradient(#fff 2.5px,transparent 3px) 0 0/28px 28px}
+main{max-width:420px;margin:auto}
+h1{font:700 42px/1 Gaegu,cursive;text-align:center;margin:8px 0}
+.note{position:relative;background:#fffdf7;padding:20px 16px;margin:34px 0;box-shadow:3px 4px 0 #b7d8b4;transform:rotate(-1deg)}
+.note:nth-of-type(even){transform:rotate(1deg);background:#fdeef3}
+.note::before{content:"";position:absolute;top:-11px;left:50%;width:96px;height:24px;margin-left:-48px;transform:rotate(-3deg);background:repeating-linear-gradient(45deg,#f6c6d6cc 0 8px,#fbe0e8cc 8px 16px)}
+h2{font:700 27px Gaegu,cursive;margin:0 0 8px}
+#sky{display:block;width:100%;background:#cfe8f6;border:8px solid #fff;box-sizing:border-box;box-shadow:0 2px 6px #0002}
+.center{text-align:center}
+label{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:2px dashed #cde3ca}
+input{width:24px;height:24px;accent-color:#79b77d;flex:none}
+input:checked+span{text-decoration:line-through;opacity:.55}
+.cat{display:block;margin:0 auto -26px;position:relative;z-index:1}
+button{font:800 16px Nunito;background:#a9d6a6;color:#24402a;border:0;padding:10px 18px;border-radius:20px}
+</style></head><body><main>
+<svg class="cat" width="130" height="100" viewBox="0 0 130 100" aria-label="Sød kat">
+<path d="M22 52L20 8L52 28Q65 24 78 28L110 8L108 52Q122 94 65 94T22 52Z" fill="#fff" stroke="#5b4a52" stroke-width="3" stroke-linejoin="round"/>
+<path d="M27 19L28 36L41 28ZM103 19L102 36L89 28Z" fill="#f6b8cc"/>
+<g fill="#4a3b42"><circle cx="46" cy="57" r="6"/><circle cx="84" cy="57" r="6"/></g><g fill="#fff"><circle cx="48" cy="55" r="2"/><circle cx="86" cy="55" r="2"/></g>
+<g fill="#f9b9c9"><ellipse cx="33" cy="70" rx="9" ry="5"/><ellipse cx="97" cy="70" rx="9" ry="5"/></g>
+<path d="M57 68q4 7 8 0q4 7 8 0" fill="none" stroke="#5b4a52" stroke-width="2.5" stroke-linecap="round"/></svg>
+<div class="note center"><h1 id="hi">Godmorgen</h1><div id="date"></div></div>
+<div class="note center"><h2>Vejret i dag</h2><svg id="sky" viewBox="0 0 200 120" role="img"></svg><p id="temp">Henter vejret …</p><button id="retry" hidden>Prøv igen</button></div>
+<div class="note"><h2>Tag det her på</h2><div id="clothes">Kig ud ad vinduet, mens vejret hentes.</div></div>
+<div class="note"><h2>Lille tjek</h2><div id="list"></div><p id="yay" class="center" hidden>Alt er klar. Hav en god dag! ฅ^•ﻌ•^ฅ</p></div>
+</main><script>
+const $=id=>document.getElementById(id);
+const name=new URLSearchParams(location.search).get('navn');
+let day;
+function setup(){
+  const d=new Date(); day=d.toDateString();
+  $('hi').textContent='Godmorgen'+(name?' '+name:'');
+  $('date').textContent=d.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
+  const w=d.getDay();
+  const items=(w==0||w==6)?['Tøj på','Spis morgenmad','Børst tænder']:['Spis morgenmad','Børst tænder','Madpakke og drikkedunk i tasken','Husk din bog','Sko og jakke på'];
+  if(w==1)items.splice(4,0,'Gymnastiktøj med');
+  let saved={};try{saved=JSON.parse(localStorage.getItem('tjek'))||{}}catch(e){}
+  if(saved.day!==day)saved={day,done:[]};
+  const done=new Set(saved.done);
+  $('list').innerHTML=items.map(t=>`<label><input type="checkbox" ${done.has(t)?'checked':''}><span>${t}</span></label>`).join('');
+  const update=()=>{const b=[...document.querySelectorAll('input')];$('yay').hidden=!b.every(x=>x.checked);
+    try{localStorage.setItem('tjek',JSON.stringify({day,done:items.filter((t,i)=>b[i].checked)}))}catch(e){}};
+  $('list').onchange=update;update();
+}
+const cloud=(x,y,c)=>`<g fill="${c}"><circle cx="${x}" cy="${y}" r="18"/><circle cx="${x+22}" cy="${y-9}" r="23"/><circle cx="${x+47}" cy="${y}" r="17"/><rect x="${x}" y="${y}" width="47" height="18"/></g>`;
+function picture(kind){
+  const sun='<circle cx="140" cy="40" r="24" fill="#ffdf6e"/>';
+  let s='<path d="M0 100Q60 80 110 100T200 92V120H0Z" fill="#b5dcae"/>';
+  if(kind=='sol')s+=sun;
+  else{if(kind=='skyet')s+=sun;s+=cloud(65,52,'#fff')}
+  if(kind=='regn'||kind=='sne')for(let i=0;i<6;i++){const x=62+i*13,y=82+(i%2)*9;s+=kind=='regn'?`<path d="M${x} ${y}l-4 10" stroke="#5b9fd0" stroke-width="3" stroke-linecap="round"/>`:`<circle cx="${x}" cy="${y}" r="3.5" fill="#fff"/>`}
+  $('sky').innerHTML=s;$('sky').setAttribute('aria-label',kind);
+}
+async function weather(){
+  $('retry').hidden=true;
+  try{
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=55.694&longitude=12.548&hourly=temperature_2m,precipitation,precipitation_probability,weather_code&timezone=Europe%2FCopenhagen&forecast_days=1',{cache:'no-store'});
+    if(!r.ok)throw 0;
+    const h=(await r.json()).hourly, part=k=>h[k].slice(7,17);
+    const t=part('temperature_2m'),min=Math.min(...t),max=Math.max(...t),codes=part('weather_code');
+    const snow=codes.some(c=>(c>=71&&c<=77)||c==85||c==86);
+    const rain=!snow&&(part('precipitation').some(p=>p>=0.2)||Math.max(...part('precipitation_probability'))>=50);
+    picture(snow?'sne':rain?'regn':codes[0]<=1?'sol':codes[0]==2?'skyet':'overskyet');
+    $('temp').textContent=`${Math.round(min)}° til ${Math.round(max)}° i skoletiden`;
+    const a=[min<7?'🧥 Tag jakke på, det er koldt.':'👕 Det er mindst 7 grader. En trøje eller let jakke er fint.'];
+    if(min<2)a.push('🧤 Hue og vanter er en god idé.');
+    if(rain)a.push('☔ Husk regntøj eller paraply.');
+    if(snow)a.push('❄️ Der kan komme sne. Tag varme sko på.');
+    $('clothes').innerHTML=a.map(x=>`<p>${x}</p>`).join('');
+  }catch(e){
+    $('sky').innerHTML='';$('temp').textContent='Vejret kunne ikke hentes. Tjek nettet.';
+    $('clothes').textContent='Kig ud ad vinduet, eller spørg en voksen.';$('retry').hidden=false;
+  }
+}
+$('retry').onclick=weather;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){setup();weather()}});
+setup();weather();
+</script></body></html>
